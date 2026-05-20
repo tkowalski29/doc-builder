@@ -124,7 +124,15 @@ func (b *Builder) collectExistingDocs(env environment, recordSet map[string]stru
 			return nil
 		}
 
-		if rel == "index.md" || rel == "DOC_BUILD_README.md" {
+		if rel == "index.md" {
+			return nil
+		}
+
+		// Skip files already collected by collectPrefixedDocs. Otherwise the
+		// same DOC_*.md placed inside docDir would be copied twice (once to
+		// temp/<category>/<slug>.md via the prefix scan, once to
+		// temp/<doc-dir-relative-path> here), creating duplicate menu entries.
+		if b.cfg.Prefix != "" && strings.HasPrefix(filepath.Base(rel), b.cfg.Prefix) {
 			return nil
 		}
 
