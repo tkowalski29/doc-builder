@@ -4,8 +4,20 @@ import (
 	"bufio"
 	"bytes"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"unicode"
+)
+
+// Slug derivation: insert a separator at camelCase boundaries before
+// lowercasing, so `FeedParsing.md` becomes `feed-parsing` instead of
+// `feedparsing`. The first pattern catches the most common case (a lowercase
+// letter or digit followed by an uppercase letter); the second handles
+// acronyms that immediately precede a word (e.g. `APIDocumentation` →
+// `API-Documentation` → `api-documentation`).
+var (
+	camelBoundaryRe   = regexp.MustCompile(`([a-z0-9])([A-Z])`)
+	acronymBoundaryRe = regexp.MustCompile(`([A-Z])([A-Z][a-z])`)
 )
 
 func parseFrontMatter(content []byte) map[string]string {
@@ -68,6 +80,8 @@ func buildSlug(fileName, prefix string) string {
 		slug = strings.TrimPrefix(slug, prefix)
 	}
 	slug = strings.ReplaceAll(slug, "_", "-")
+	slug = camelBoundaryRe.ReplaceAllString(slug, "$1-$2")
+	slug = acronymBoundaryRe.ReplaceAllString(slug, "$1-$2")
 	slug = strings.ToLower(slug)
 	return slug
 }

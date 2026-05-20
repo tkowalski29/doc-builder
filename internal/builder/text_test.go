@@ -56,6 +56,36 @@ func TestBuildSlugAndNormalizeCategory(t *testing.T) {
 	}
 }
 
+func TestBuildSlugSplitsCamelCase(t *testing.T) {
+	cases := []struct {
+		name     string
+		fileName string
+		want     string
+	}{
+		{"PascalCase", "DOC_FeedParsing.md", "feed-parsing"},
+		{"camelCase mid-word with acronym", "DOC_MarketerAIFlow.md", "marketer-ai-flow"},
+		{"PascalCase joined with underscored acronym", "DOC_MarketerAI_Architecture.md", "marketer-ai-architecture"},
+		{"trailing capitalised word", "DOC_NotificationPreferencesApi.md", "notification-preferences-api"},
+		{"leading acronym", "DOC_APIDocumentation.md", "api-documentation"},
+		{"two acronyms surrounding a word", "DOC_OpenAIService.md", "open-ai-service"},
+		{"single acronym word", "DOC_HTTPClient.md", "http-client"},
+		{"digits adjacent to caps", "DOC_OAuth2Flow.md", "o-auth2-flow"},
+		{"no transform needed", "DOC_already-kebab.md", "already-kebab"},
+		{"empty prefix", "FeedParsing.md", "feed-parsing"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := buildSlug(tc.fileName, "DOC_")
+			if tc.fileName == "FeedParsing.md" {
+				got = buildSlug(tc.fileName, "")
+			}
+			if got != tc.want {
+				t.Fatalf("buildSlug(%q) = %q, want %q", tc.fileName, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestMenuKeyIncludesCategoryAndSlug(t *testing.T) {
 	if key := menuKey("guides", "intro"); key != "guides|intro" {
 		t.Fatalf("unexpected key %q", key)
